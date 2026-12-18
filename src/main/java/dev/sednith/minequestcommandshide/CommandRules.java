@@ -28,7 +28,14 @@ public final class CommandRules {
     public Set<String> commandsFor(Set<String> groups) {
         Set<String> commands = new LinkedHashSet<>();
         for (String group : groups) {
-            commands.addAll(config.commandsForGroup(group));
+            String normalizedGroup = CommandName.normalizeGroup(group);
+            CommandHideConfig.GroupRule rule = config.groupRule(normalizedGroup);
+            Set<String> groupCommands = new LinkedHashSet<>(rule.commands());
+            if (rule.inheritGroupPermissions()) {
+                groupCommands.addAll(groupResolver.commandsOfGroup(normalizedGroup));
+            }
+            groupCommands.removeAll(rule.excludedCommands());
+            commands.addAll(groupCommands);
         }
         return commands;
     }
@@ -49,13 +56,16 @@ public final class CommandRules {
         if (isBypassed(permissions)) {
             return true;
         }
+        return isAllowed(commandsFor(groups), command);
+    }
 
+    public boolean isAllowed(Set<String> listedCommands, String command) {
         String normalized = CommandName.normalize(command);
         if (normalized.isEmpty()) {
             return false;
         }
 
-        boolean listed = commandsFor(groups).contains(normalized);
+        boolean listed = listedCommands.contains(normalized);
         return config.mode() == CommandHideConfig.Mode.WHITELIST ? listed : !listed;
     }
 

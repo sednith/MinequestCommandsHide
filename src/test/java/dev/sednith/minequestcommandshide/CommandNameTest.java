@@ -30,4 +30,16 @@ class CommandNameTest {
     void normalizesGroupNames() {
         assertEquals("helper", CommandName.normalizeGroup("  HeLpEr "));
     }
+
+    @Test
+    void extractsCommandFromLuckPermsPermissions() {
+        assertEquals("msg", CommandName.commandFromPermission("minecraft.command.msg"));
+        assertEquals("server", CommandName.commandFromPermission("velocity.command.server"));
+        assertEquals("kick", CommandName.commandFromPermission("minequest.command.kick"));
+        assertEquals("kit", CommandName.commandFromPermission("essentials.command.kit.vip"));
+        assertEquals("home", CommandName.commandFromPermission("command.home"));
+        assertEquals("", CommandName.commandFromPermission("minecraft.command.*"));
+        assertEquals("", CommandName.commandFromPermission("luckperms.group.set"));
+        assertEquals("", CommandName.commandFromPermission(null));
+    }
 }

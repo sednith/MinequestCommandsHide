@@ -5,13 +5,13 @@ plugins {
 }
 
 group = "dev.sednith"
-version = "1.0.0"
+version = "1.1.0"
 
 // Путь до plugins/ на Velocity-сервере для автокопирования собранного jar.
 // Передаётся при сборке: -PvelocityPluginsDir=/path/to/velocity/plugins
 val velocityPluginsDir: String? = providers.gradleProperty("velocityPluginsDir").orNull
 
-val velocityVersion = "4.3.1"
+val velocityVersion = "4.4.1"
 val adventureVersion = "5.2.0"
 val brigadierVersion = "1.0.0-SNAPSHOT"
 val snakeYamlVersion = "2.7"

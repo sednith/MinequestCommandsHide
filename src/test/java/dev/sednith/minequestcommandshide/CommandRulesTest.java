@@ -29,6 +29,60 @@ class CommandRulesTest {
     }
 
     @Test
+    void inheritsCommandsFromLuckPermsGroupAndAppliesExclusions() throws Exception {
+        CommandHideConfig config = CommandHideConfig.parse("""
+                mode: whitelist
+                groups:
+                  default:
+                    commands:
+                      - '%group'
+                      - '!kick'
+                      - 'extra'
+                """);
+        GroupResolver resolver = new GroupResolver() {
+            @Override
+            public Set<String> groupsOf(com.velocitypowered.api.proxy.Player player) {
+                return Set.of();
+            }
+
+            @Override
+            public Set<String> commandsOfGroup(String group) {
+                return "default".equals(group) ? Set.of("msg", "kick", "ban") : Set.of();
+            }
+        };
+        CommandRules rules = new CommandRules(config, resolver);
+
+        assertEquals(Set.of("msg", "ban", "extra"), rules.commandsFor(Set.of("default")));
+        assertTrue(rules.isAllowed(Set.of("default"), permission -> false, "msg"));
+        assertFalse(rules.isAllowed(Set.of("default"), permission -> false, "kick"));
+        assertTrue(rules.isAllowed(Set.of("default"), permission -> false, "extra"));
+    }
+
+    @Test
+    void doesNotQueryLuckPermsWithoutPlaceholder() throws Exception {
+        CommandHideConfig config = CommandHideConfig.parse("""
+                mode: whitelist
+                groups:
+                  default:
+                    commands: [msg]
+                """);
+        GroupResolver resolver = new GroupResolver() {
+            @Override
+            public Set<String> groupsOf(com.velocitypowered.api.proxy.Player player) {
+                return Set.of();
+            }
+
+            @Override
+            public Set<String> commandsOfGroup(String group) {
+                throw new AssertionError("LuckPerms не должен запрашиваться без %group");
+            }
+        };
+        CommandRules rules = new CommandRules(config, resolver);
+
+        assertEquals(Set.of("msg"), rules.commandsFor(Set.of("default")));
+    }
+
+    @Test
     void whitelistAllowsOnlyListedCommands() throws Exception {
         CommandRules rules = rules("""
                 mode: whitelist

@@ -5,6 +5,7 @@ Velocity-плагин, который скрывает команды от иг�
 и перехватывает `/help`, показывая только реально доступные игроку команды.
 
 Работает только через официальный Velocity API, без Protocolize и packet-хаков.
+Сборка использует Velocity API 4.4.1 с поддержкой Minecraft 26.4.1.
 
 ## Возможности
 
@@ -70,8 +71,30 @@ groups:
 - Ключ группы — имя группы в LuckPerms (`default`, `player`, ...), набор групп задаётся вручную.
 - Команды можно писать со слэшем, с namespace (`minecraft:msg`) или без — всё нормализуется.
 - Алиасы перечисляются явно: `msg`, `tell`, `reply` — разные команды.
+- Плейсхолдер `'%group'` в списке `commands` добавляет все команды, которые эта группа
+  может использовать в LuckPerms: права вида `minecraft.command.msg`,
+  `velocity.command.server`, `plugin.command.kick`, `command.msg`
+  (наследование групп в LuckPerms учитывается, отрицательные права — тоже).
+- Запись `'!command'` исключает команду из списка этой группы, даже если она есть
+  в правах LuckPerms или указана явно.
 - В `whitelist` игроку доступно объединение команд всех его групп (включая наследованные) и `default`.
 - В `blacklist` из доступа убирается объединение перечисленных команд.
+
+Пример с наследованием прав из LuckPerms:
+
+```yaml
+groups:
+  default:
+    commands:
+      - '%group'
+      - '!ban'
+      - '!kick'
+  player:
+    commands:
+      - '%group'
+      - '!seed'
+      - 'unlink'
+```
 
 ## Сборка
 
@@ -81,7 +104,7 @@ groups:
 ./gradlew build
 ```
 
-Готовый jar: `build/libs/MinequestCommandsHide-1.0.0.jar`, а также копия в корне проекта.
+Готовый jar: `build/libs/MinequestCommandsHide-1.1.0.jar`, а также копия в корне проекта.
 
 Сразу на dev-сервер Velocity:
 
@@ -97,7 +120,7 @@ bash scripts/deploy-dev.sh
 
 ## Установка
 
-1. Положить `LuckPerms-Velocity-*.jar` и `MinequestCommandsHide-1.0.0.jar` в `plugins/`.
+1. Положить `LuckPerms-Velocity-*.jar` и `MinequestCommandsHide-1.1.0.jar` в `plugins/`.
 2. Запустить прокси, при необходимости поправить `plugins/minequestcommandshide/config.yml`.
 3. Выдать нужным группам права `mch.bypass` / `mch.reload`, если требуется.
 4. `/mch reload` после правок конфига.
@@ -108,7 +131,7 @@ bash scripts/deploy-dev.sh
   или смене сервера: Velocity не позволяет принудительно переслать пакет.
 - Фильтруются корневые команды. Тонкие подкоманды сторонних плагинов не настраиваются.
 - `/help` перехватывается прокси; если `help.enabled: false`, работает обычная логика режима.
-- Плагин рассчитан на Velocity 4.x и Java 25.
+- Плагин рассчитан на Velocity 4.4.1+ (поддержка Minecraft 26.4.1) и Java 25.
 
 ## Лицензия
 

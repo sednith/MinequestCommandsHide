@@ -5,9 +5,11 @@ import net.luckperms.api.LuckPerms;
 import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.model.group.Group;
 import net.luckperms.api.model.user.User;
+import net.luckperms.api.node.Node;
 import net.luckperms.api.query.QueryOptions;
 import org.slf4j.Logger;
 
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -19,6 +21,51 @@ public final class LuckPermsGroupResolver implements GroupResolver {
 
     public LuckPermsGroupResolver(Logger logger) {
         this.logger = logger;
+    }
+
+    @Override
+    public Set<String> commandsOfGroup(String groupName) {
+        String normalizedName = CommandName.normalizeGroup(groupName);
+        if (normalizedName.isEmpty()) {
+            return Set.of();
+        }
+        try {
+            LuckPerms luckPerms = LuckPermsProvider.get();
+            Group group = luckPerms.getGroupManager().getGroup(normalizedName);
+            if (group == null) {
+                for (Group loaded : luckPerms.getGroupManager().getLoadedGroups()) {
+                    if (loaded.getName().equalsIgnoreCase(normalizedName)) {
+                        group = loaded;
+                        break;
+                    }
+                }
+            }
+            if (group == null) {
+                return Set.of();
+            }
+
+            Set<String> positiveCommands = new LinkedHashSet<>();
+            Set<String> negativeCommands = new LinkedHashSet<>();
+            Collection<Node> nodes = group.resolveInheritedNodes(QueryOptions.nonContextual());
+            for (Node node : nodes) {
+                String command = CommandName.commandFromPermission(node.getKey());
+                if (command.isEmpty()) {
+                    continue;
+                }
+                if (node.getValue()) {
+                    positiveCommands.add(command);
+                } else {
+                    negativeCommands.add(command);
+                }
+            }
+            positiveCommands.removeAll(negativeCommands);
+            return Set.copyOf(positiveCommands);
+        } catch (Throwable throwable) {
+            if (warningLogged.compareAndSet(false, true)) {
+                logger.warn("Не удалось получить права группы LuckPerms {}", normalizedName, throwable);
+            }
+            return Set.of();
+        }
     }
 
     @Override

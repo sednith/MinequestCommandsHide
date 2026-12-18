@@ -42,7 +42,8 @@ public final class CommandHideListener {
             }
 
             Set<String> groups = rules.groupsOf(player);
-            Predicate<String> allowed = name -> rules.isAllowed(groups, player::hasPermission, name);
+            Set<String> listedCommands = rules.commandsFor(groups);
+            Predicate<String> allowed = name -> rules.isAllowed(listedCommands, name);
             Predicate<String> alwaysKeep = name -> isInfrastructure(player, config, name);
 
             Set<String> visible = CommandTreeFilter.filter(
@@ -127,13 +128,14 @@ public final class CommandHideListener {
         }
 
         Set<String> groups = rules.groupsOf(player);
+        Set<String> listedCommands = rules.commandsFor(groups);
         List<String> suggestions = event.getSuggestions();
         suggestions.removeIf(suggestion -> {
             String normalized = CommandName.normalize(suggestion);
             if (normalized.isEmpty() || isInfrastructure(player, config, normalized)) {
                 return false;
             }
-            return !rules.isAllowed(groups, player::hasPermission, normalized);
+            return !rules.isAllowed(listedCommands, normalized);
         });
     }
 

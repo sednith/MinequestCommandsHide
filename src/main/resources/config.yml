@@ -11,6 +11,14 @@
 #  Ключ группы = имя группы в LuckPerms. Наследованные группы
 #  учитываются автоматически, группа default применяется всегда.
 #
+#  В commands можно указать:
+#    '%group'      — добавить все команды, которые группа может
+#                    использовать в LuckPerms (права вида
+#                    minecraft.command.msg, velocity.command.server,
+#                    plugin.command.kick, command.msg)
+#    '!command'    — исключить команду, даже если она есть в правах
+#                    LuckPerms (или указана явно в этом списке)
+#
 #  Права:
 #    mch.bypass   или minequestcommandshide.bypass — видеть и уметь всё
 #    mch.reload   или minequestcommandshide.reload — /mch reload

@@ -31,6 +31,26 @@ class CommandHideConfigTest {
     }
 
     @Test
+    void parsesLpGroupPlaceholderAndExclusions() throws Exception {
+        CommandHideConfig config = CommandHideConfig.parse("""
+                mode: whitelist
+                groups:
+                  default:
+                    commands:
+                      - '%group'
+                      - '!kick'
+                      - 'custom'
+                      - '!CUSTOM'
+                """);
+
+        CommandHideConfig.GroupRule rule = config.groupRule("default");
+        assertTrue(rule.inheritGroupPermissions());
+        assertEquals(Set.of(), rule.commands());
+        assertEquals(Set.of("kick", "custom"), rule.excludedCommands());
+        assertEquals(Set.of(), config.commandsForGroup("default"));
+    }
+
+    @Test
     void parsesBlacklistConfig() throws Exception {
         CommandHideConfig config = CommandHideConfig.parse("""
                 mode: blacklist

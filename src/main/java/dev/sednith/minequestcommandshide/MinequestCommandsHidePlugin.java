@@ -20,7 +20,7 @@ import java.nio.file.StandardCopyOption;
 @Plugin(
         id = "minequestcommandshide",
         name = "MinequestCommandsHide",
-        version = "1.0.0",
+        version = "1.1.0",
         description = "Скрывает команды от игроков по группам LuckPerms",
         url = "https://github.com/sednith/MinequestCommandsHide",
         authors = {"sednith"},

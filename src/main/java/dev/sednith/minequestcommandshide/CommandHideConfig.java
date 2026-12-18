@@ -43,18 +43,32 @@ public final class CommandHideConfig {
     ) {
     }
 
+    public record GroupRule(
+            Set<String> commands,
+            Set<String> excludedCommands,
+            boolean inheritGroupPermissions
+    ) {
+        public GroupRule {
+            commands = Collections.unmodifiableSet(new LinkedHashSet<>(commands));
+            excludedCommands = Collections.unmodifiableSet(new LinkedHashSet<>(excludedCommands));
+        }
+    }
+
+    private static final GroupRule EMPTY_GROUP_RULE = new GroupRule(Set.of(), Set.of(), false);
+    public static final String LP_GROUP_PLACEHOLDER = "%group";
+
     private final Mode mode;
     private final boolean removePluginPrefix;
     private final HelpSettings help;
     private final Messages messages;
-    private final Map<String, Set<String>> groups;
+    private final Map<String, GroupRule> groups;
 
     private CommandHideConfig(
             Mode mode,
             boolean removePluginPrefix,
             HelpSettings help,
             Messages messages,
-            Map<String, Set<String>> groups
+            Map<String, GroupRule> groups
     ) {
         this.mode = mode;
         this.removePluginPrefix = removePluginPrefix;
@@ -125,7 +139,7 @@ public final class CommandHideConfig {
                 string(messagesMap, "help-empty", "&7Нет доступных команд.")
         );
 
-        Map<String, Set<String>> groups = new LinkedHashMap<>();
+        Map<String, GroupRule> groups = new LinkedHashMap<>();
         Map<String, Object> groupsMap = stringMap(asMap(root.get("groups")));
         for (Map.Entry<String, Object> entry : groupsMap.entrySet()) {
             String name = CommandName.normalizeGroup(entry.getKey());
@@ -135,16 +149,31 @@ public final class CommandHideConfig {
 
             Map<String, Object> groupMap = stringMap(asMap(entry.getValue()));
             Set<String> commands = new LinkedHashSet<>();
+            Set<String> excludedCommands = new LinkedHashSet<>();
+            boolean inheritGroupPermissions = false;
             Object commandsValue = groupMap.get("commands");
             if (commandsValue instanceof List<?> list) {
                 for (Object item : list) {
-                    String command = CommandName.normalize(String.valueOf(item));
+                    String raw = String.valueOf(item).trim();
+                    if (LP_GROUP_PLACEHOLDER.equalsIgnoreCase(raw)) {
+                        inheritGroupPermissions = true;
+                        continue;
+                    }
+                    if (raw.startsWith("!")) {
+                        String excluded = CommandName.normalize(raw.substring(1));
+                        if (!excluded.isEmpty()) {
+                            excludedCommands.add(excluded);
+                        }
+                        continue;
+                    }
+                    String command = CommandName.normalize(raw);
                     if (!command.isEmpty()) {
                         commands.add(command);
                     }
                 }
             }
-            groups.put(name, Collections.unmodifiableSet(commands));
+            commands.removeAll(excludedCommands);
+            groups.put(name, new GroupRule(commands, excludedCommands, inheritGroupPermissions));
         }
 
         if (mode == Mode.WHITELIST && groups.isEmpty()) {
@@ -177,7 +206,11 @@ public final class CommandHideConfig {
     }
 
     public Set<String> commandsForGroup(String group) {
-        return groups.getOrDefault(CommandName.normalizeGroup(group), Set.of());
+        return groupRule(group).commands();
+    }
+
+    public GroupRule groupRule(String group) {
+        return groups.getOrDefault(CommandName.normalizeGroup(group), EMPTY_GROUP_RULE);
     }
 
     public boolean hasGroup(String group) {
@@ -189,7 +222,11 @@ public final class CommandHideConfig {
     }
 
     public Map<String, Set<String>> groups() {
-        return groups;
+        Map<String, Set<String>> result = new LinkedHashMap<>();
+        for (Map.Entry<String, GroupRule> entry : groups.entrySet()) {
+            result.put(entry.getKey(), entry.getValue().commands());
+        }
+        return Collections.unmodifiableMap(result);
     }
 
     private static Map<String, Object> stringMap(Map<?, ?> map) {
