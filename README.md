@@ -71,10 +71,14 @@ groups:
 - Ключ группы — имя группы в LuckPerms (`default`, `player`, ...), набор групп задаётся вручную.
 - Команды можно писать со слэшем, с namespace (`minecraft:msg`) или без — всё нормализуется.
 - Алиасы перечисляются явно: `msg`, `tell`, `reply` — разные команды.
-- Плейсхолдер `'%group'` в списке `commands` добавляет все команды, которые эта группа
-  может использовать в LuckPerms: права вида `minecraft.command.msg`,
+- Плейсхолдер `'%group'` в списке `commands` добавляет все команды группы, в которой он
+  указан (по LuckPerms): права вида `minecraft.command.msg`,
   `velocity.command.server`, `plugin.command.kick`, `command.msg`
   (наследование групп в LuckPerms учитывается, отрицательные права — тоже).
+- Плейсхолдер `'%group.<groupname>'` добавляет все команды указанной группы LuckPerms,
+  например `'%group.vip'`.
+- Плейсхолдер `'%ignore'` полностью отключает фильтрацию для игроков этой группы:
+  плагин их игнорирует, видны и доступны все команды как в дефолте (включая обычный `/help`).
 - Запись `'!command'` исключает команду из списка этой группы, даже если она есть
   в правах LuckPerms или указана явно.
 - В `whitelist` игроку доступно объединение команд всех его групп (включая наследованные) и `default`.
@@ -92,8 +96,12 @@ groups:
   player:
     commands:
       - '%group'
+      - '%group.vip'
       - '!seed'
       - 'unlink'
+  trusted:
+    commands:
+      - '%ignore'
 ```
 
 ## Сборка
@@ -104,7 +112,7 @@ groups:
 ./gradlew build
 ```
 
-Готовый jar: `build/libs/MinequestCommandsHide-1.1.0.jar`, а также копия в корне проекта.
+Готовый jar: `build/libs/MinequestCommandsHide-1.2.0.jar`, а также копия в корне проекта.
 
 Сразу на dev-сервер Velocity:
 
@@ -120,7 +128,7 @@ bash scripts/deploy-dev.sh
 
 ## Установка
 
-1. Положить `LuckPerms-Velocity-*.jar` и `MinequestCommandsHide-1.1.0.jar` в `plugins/`.
+1. Положить `LuckPerms-Velocity-*.jar` и `MinequestCommandsHide-1.2.0.jar` в `plugins/`.
 2. Запустить прокси, при необходимости поправить `plugins/minequestcommandshide/config.yml`.
 3. Выдать нужным группам права `mch.bypass` / `mch.reload`, если требуется.
 4. `/mch reload` после правок конфига.

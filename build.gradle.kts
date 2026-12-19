@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "dev.sednith"
-version = "1.1.0"
+version = "1.2.0"
 
 // Путь до plugins/ на Velocity-сервере для автокопирования собранного jar.
 // Передаётся при сборке: -PvelocityPluginsDir=/path/to/velocity/plugins

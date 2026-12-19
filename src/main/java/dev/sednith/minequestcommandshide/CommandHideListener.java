@@ -42,6 +42,10 @@ public final class CommandHideListener {
             }
 
             Set<String> groups = rules.groupsOf(player);
+            if (rules.isIgnored(groups)) {
+                plugin.visibility().remove(player.getUniqueId());
+                return;
+            }
             Set<String> listedCommands = rules.commandsFor(groups);
             Predicate<String> allowed = name -> rules.isAllowed(listedCommands, name);
             Predicate<String> alwaysKeep = name -> isInfrastructure(player, config, name);
@@ -75,7 +79,7 @@ public final class CommandHideListener {
         }
 
         String name = CommandName.normalize(event.getCommand());
-        if (name.isEmpty() || rules.isBypassed(player)) {
+        if (name.isEmpty() || rules.isBypassed(player) || rules.isIgnored(player)) {
             return;
         }
 
@@ -110,7 +114,7 @@ public final class CommandHideListener {
         Player player = event.getPlayer();
         CommandHideConfig config = plugin.config();
         CommandRules rules = plugin.rules();
-        if (config == null || rules == null || rules.isBypassed(player)) {
+        if (config == null || rules == null || rules.isBypassed(player) || rules.isIgnored(player)) {
             return;
         }
 

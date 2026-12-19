@@ -25,6 +25,19 @@ public final class CommandRules {
         return groups;
     }
 
+    public boolean isIgnored(Set<String> groups) {
+        for (String group : groups) {
+            if (config.groupRule(CommandName.normalizeGroup(group)).ignore()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean isIgnored(Player player) {
+        return isIgnored(groupsOf(player));
+    }
+
     public Set<String> commandsFor(Set<String> groups) {
         Set<String> commands = new LinkedHashSet<>();
         for (String group : groups) {
@@ -33,6 +46,9 @@ public final class CommandRules {
             Set<String> groupCommands = new LinkedHashSet<>(rule.commands());
             if (rule.inheritGroupPermissions()) {
                 groupCommands.addAll(groupResolver.commandsOfGroup(normalizedGroup));
+            }
+            for (String referencedGroup : rule.referencedLpGroups()) {
+                groupCommands.addAll(groupResolver.commandsOfGroup(referencedGroup));
             }
             groupCommands.removeAll(rule.excludedCommands());
             commands.addAll(groupCommands);
@@ -53,7 +69,7 @@ public final class CommandRules {
     }
 
     public boolean isAllowed(Set<String> groups, PermissionCheck permissions, String command) {
-        if (isBypassed(permissions)) {
+        if (isBypassed(permissions) || isIgnored(groups)) {
             return true;
         }
         return isAllowed(commandsFor(groups), command);

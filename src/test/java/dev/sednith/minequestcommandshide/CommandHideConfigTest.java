@@ -51,6 +51,33 @@ class CommandHideConfigTest {
     }
 
     @Test
+    void parsesReferencedLpGroupsAndIgnorePlaceholder() throws Exception {
+        CommandHideConfig config = CommandHideConfig.parse("""
+                mode: whitelist
+                groups:
+                  default:
+                    commands:
+                      - '%group'
+                      - '%group.VIP'
+                      - '%group. helper '
+                  ignored:
+                    commands:
+                      - '%ignore'
+                """);
+
+        CommandHideConfig.GroupRule defaultRule = config.groupRule("default");
+        assertTrue(defaultRule.inheritGroupPermissions());
+        assertEquals(Set.of("vip", "helper"), defaultRule.referencedLpGroups());
+        assertFalse(defaultRule.ignore());
+        assertEquals(Set.of(), defaultRule.commands());
+
+        CommandHideConfig.GroupRule ignoredRule = config.groupRule("ignored");
+        assertTrue(ignoredRule.ignore());
+        assertEquals(Set.of(), ignoredRule.commands());
+        assertEquals(Set.of(), ignoredRule.referencedLpGroups());
+    }
+
+    @Test
     void parsesBlacklistConfig() throws Exception {
         CommandHideConfig config = CommandHideConfig.parse("""
                 mode: blacklist

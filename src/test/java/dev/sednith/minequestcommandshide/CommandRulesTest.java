@@ -59,6 +59,101 @@ class CommandRulesTest {
     }
 
     @Test
+    void inheritsCommandsFromReferencedLuckPermsGroup() throws Exception {
+        CommandHideConfig config = CommandHideConfig.parse("""
+                mode: whitelist
+                groups:
+                  default:
+                    commands:
+                      - '%group.vip'
+                      - '!kick'
+                  helper:
+                    commands: ['%group']
+                """);
+        GroupResolver resolver = new GroupResolver() {
+            @Override
+            public Set<String> groupsOf(com.velocitypowered.api.proxy.Player player) {
+                return Set.of();
+            }
+
+            @Override
+            public Set<String> commandsOfGroup(String group) {
+                return switch (group) {
+                    case "vip" -> Set.of("fly", "kick", "kit");
+                    case "helper" -> Set.of("vanish");
+                    default -> Set.of();
+                };
+            }
+        };
+        CommandRules rules = new CommandRules(config, resolver);
+
+        assertEquals(Set.of("fly", "kit"), rules.commandsFor(Set.of("default")));
+        assertEquals(Set.of("fly", "kit", "vanish"), rules.commandsFor(Set.of("default", "helper")));
+        assertTrue(rules.isAllowed(Set.of("default"), permission -> false, "fly"));
+        assertFalse(rules.isAllowed(Set.of("default"), permission -> false, "vanish"));
+    }
+
+    @Test
+    void ignorePlaceholderBypassesPluginForPlayerGroups() throws Exception {
+        CommandHideConfig config = CommandHideConfig.parse("""
+                mode: whitelist
+                groups:
+                  default:
+                    commands: [msg]
+                  trusted:
+                    commands:
+                      - '%ignore'
+                """);
+        GroupResolver resolver = new GroupResolver() {
+            @Override
+            public Set<String> groupsOf(com.velocitypowered.api.proxy.Player player) {
+                return Set.of();
+            }
+
+            @Override
+            public Set<String> commandsOfGroup(String group) {
+                throw new AssertionError("LuckPerms не должен запрашиваться для %ignore");
+            }
+        };
+        CommandRules rules = new CommandRules(config, resolver);
+
+        assertFalse(rules.isIgnored(Set.of("default")));
+        assertTrue(rules.isIgnored(Set.of("default", "trusted")));
+        assertTrue(rules.isAllowed(Set.of("default", "trusted"), permission -> false, "kick"));
+        assertTrue(rules.isAllowed(Set.of("default", "trusted"), permission -> false, "ban"));
+        assertFalse(rules.isAllowed(Set.of("default"), permission -> false, "kick"));
+    }
+
+    @Test
+    void blacklistAppliesReferencedLuckPermsGroup() throws Exception {
+        CommandHideConfig config = CommandHideConfig.parse("""
+                mode: blacklist
+                groups:
+                  default:
+                    commands: [msg]
+                  builder:
+                    commands: ['%group.vip', 'kick']
+                """);
+        GroupResolver resolver = new GroupResolver() {
+            @Override
+            public Set<String> groupsOf(com.velocitypowered.api.proxy.Player player) {
+                return Set.of();
+            }
+
+            @Override
+            public Set<String> commandsOfGroup(String group) {
+                return "vip".equals(group) ? Set.of("ban") : Set.of();
+            }
+        };
+        CommandRules rules = new CommandRules(config, resolver);
+
+        assertFalse(rules.isAllowed(Set.of("default", "builder"), permission -> false, "ban"));
+        assertFalse(rules.isAllowed(Set.of("default", "builder"), permission -> false, "kick"));
+        assertFalse(rules.isAllowed(Set.of("default", "builder"), permission -> false, "msg"));
+        assertTrue(rules.isAllowed(Set.of("default", "builder"), permission -> false, "fly"));
+    }
+
+    @Test
     void doesNotQueryLuckPermsWithoutPlaceholder() throws Exception {
         CommandHideConfig config = CommandHideConfig.parse("""
                 mode: whitelist

@@ -46,16 +46,21 @@ public final class CommandHideConfig {
     public record GroupRule(
             Set<String> commands,
             Set<String> excludedCommands,
-            boolean inheritGroupPermissions
+            boolean inheritGroupPermissions,
+            Set<String> referencedLpGroups,
+            boolean ignore
     ) {
         public GroupRule {
             commands = Collections.unmodifiableSet(new LinkedHashSet<>(commands));
             excludedCommands = Collections.unmodifiableSet(new LinkedHashSet<>(excludedCommands));
+            referencedLpGroups = Collections.unmodifiableSet(new LinkedHashSet<>(referencedLpGroups));
         }
     }
 
-    private static final GroupRule EMPTY_GROUP_RULE = new GroupRule(Set.of(), Set.of(), false);
+    private static final GroupRule EMPTY_GROUP_RULE = new GroupRule(Set.of(), Set.of(), false, Set.of(), false);
     public static final String LP_GROUP_PLACEHOLDER = "%group";
+    public static final String LP_GROUP_PREFIX = "%group.";
+    public static final String IGNORE_PLACEHOLDER = "%ignore";
 
     private final Mode mode;
     private final boolean removePluginPrefix;
@@ -150,13 +155,26 @@ public final class CommandHideConfig {
             Map<String, Object> groupMap = stringMap(asMap(entry.getValue()));
             Set<String> commands = new LinkedHashSet<>();
             Set<String> excludedCommands = new LinkedHashSet<>();
+            Set<String> referencedLpGroups = new LinkedHashSet<>();
             boolean inheritGroupPermissions = false;
+            boolean ignore = false;
             Object commandsValue = groupMap.get("commands");
             if (commandsValue instanceof List<?> list) {
                 for (Object item : list) {
                     String raw = String.valueOf(item).trim();
                     if (LP_GROUP_PLACEHOLDER.equalsIgnoreCase(raw)) {
                         inheritGroupPermissions = true;
+                        continue;
+                    }
+                    if (raw.toLowerCase(Locale.ROOT).startsWith(LP_GROUP_PREFIX)) {
+                        String referenced = CommandName.normalizeGroup(raw.substring(LP_GROUP_PREFIX.length()));
+                        if (!referenced.isEmpty()) {
+                            referencedLpGroups.add(referenced);
+                        }
+                        continue;
+                    }
+                    if (IGNORE_PLACEHOLDER.equalsIgnoreCase(raw)) {
+                        ignore = true;
                         continue;
                     }
                     if (raw.startsWith("!")) {
@@ -173,7 +191,7 @@ public final class CommandHideConfig {
                 }
             }
             commands.removeAll(excludedCommands);
-            groups.put(name, new GroupRule(commands, excludedCommands, inheritGroupPermissions));
+            groups.put(name, new GroupRule(commands, excludedCommands, inheritGroupPermissions, referencedLpGroups, ignore));
         }
 
         if (mode == Mode.WHITELIST && groups.isEmpty()) {

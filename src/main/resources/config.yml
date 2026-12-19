@@ -12,12 +12,16 @@
 #  учитываются автоматически, группа default применяется всегда.
 #
 #  В commands можно указать:
-#    '%group'      — добавить все команды, которые группа может
-#                    использовать в LuckPerms (права вида
-#                    minecraft.command.msg, velocity.command.server,
-#                    plugin.command.kick, command.msg)
-#    '!command'    — исключить команду, даже если она есть в правах
-#                    LuckPerms (или указана явно в этом списке)
+#    '%group'            — добавить все команды группы, в которой указан
+#                          плейсхолдер (права LuckPerms вида
+#                          minecraft.command.msg, velocity.command.server,
+#                          plugin.command.kick, command.msg)
+#    '%group.<name>'     — добавить все команды указанной группы LuckPerms
+#                          (например, '%group.vip')
+#    '%ignore'           — полностью игнорировать плагин для игроков этой
+#                          группы: видны и доступны все команды, как в дефолте
+#    '!command'          — исключить команду, даже если она есть в правах
+#                          LuckPerms (или указана явно в этом списке)
 #
 #  Права:
 #    mch.bypass   или minequestcommandshide.bypass — видеть и уметь всё
